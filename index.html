@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Procedural Lotus — 137.508°</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050811;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f4f7ff;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Superior Compacto */
+    .top-hud {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(10, 15, 30, 0.62);
+      border: 1px solid rgba(130, 215, 255, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 11px;
+      color: #dce8ff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #ff77b7;
+      box-shadow: 0 0 10px #ff77b7;
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    /* HUD Inferior Estilo Procedural + Controles Touch */
+    .bottom-hud {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .proc-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 440px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(8, 13, 26, 0.72);
+      border: 1px solid rgba(145, 215, 255, 0.2);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .proc-kicker {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6ce5ff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .proc-stage-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .proc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 5px;
+      font-size: 11px;
+      color: rgba(214, 228, 255, 0.76);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      margin-top: 9px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5ce1e6, #ff6ec7, #ffd166);
+      box-shadow: 0 0 12px rgba(255, 110, 199, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    .action-row {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .btn-pill {
+      appearance: none;
+      border: 1px solid rgba(165, 224, 255, 0.24);
+      background: rgba(13, 20, 40, 0.76);
+      color: #f5f8ff;
+      padding: 9px 13px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-pill:active {
+      transform: scale(0.94);
+    }
+
+    .btn-pill.active {
+      background: linear-gradient(135deg, rgba(255, 110, 199, 0.34), rgba(92, 225, 230, 0.3));
+      border-color: rgba(255, 165, 222, 0.65);
+      box-shadow: 0 0 18px rgba(255, 110, 199, 0.28);
+    }
+
+    /* Modal Cartão Discreto */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      border-radius: 22px;
+      padding: 22px 20px;
+      background: linear-gradient(160deg, rgba(16, 24, 48, 0.95), rgba(8, 12, 24, 0.98));
+      border: 1px solid rgba(145, 215, 255, 0.28);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .field-input, .field-area {
+      width: 100%;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(155, 215, 255, 0.22);
+      color: #ffffff;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+    }
+
+    .field-input:focus, .field-area:focus {
+      border-color: #ff77b7;
+    }
+
+    .toast-msg {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(13, 20, 42, 0.94);
+      border: 1px solid rgba(108, 229, 255, 0.45);
+      color: #eef7ff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- HUD Superior -->
+    <div class="top-hud">
+      <div class="hud-chip mono">
+        <span class="dot-pulse"></span>
+        <span id="modeBadge">LOTUS · 34 PETALS</span>
+      </div>
+      <div class="hud-chip mono">
+        <span>137.508°</span>
+      </div>
+    </div>
+
+    <!-- Canvas Principal 60fps -->
+    <canvas id="lotusCanvas"></canvas>
+
+    <!-- HUD Inferior com Estágios Procedurais e Controles -->
+    <div class="bottom-hud">
+      <div class="proc-card">
+        <div class="proc-kicker mono">
+          <span>PROCEDURAL ENGINE</span>
+          <span id="stageCounter">01 / 03</span>
+        </div>
+        <div id="stageName" class="proc-stage-title mono">01 seed.place()</div>
+        <div class="proc-meta mono">
+          <span id="metaPetals">34 petals</span>
+          <span>·</span>
+          <span id="metaAngle">137.508° apart</span>
+          <span>·</span>
+          <span id="metaProgress">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="replayBtn" class="btn-pill mono" type="button">
+          <span>↻</span>
+          <span>Replay</span>
+        </button>
+        <button id="modeBtn" class="btn-pill mono" type="button">
+          <span>💐</span>
+          <span id="modeBtnLabel">Bouquet Mode</span>
+        </button>
+        <button id="noteBtn" class="btn-pill active" type="button">
+          <span>💌</span>
+          <span>Recado</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Recado Personalizável -->
+  <div id="noteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="mono text-[10px] uppercase tracking-[0.16em] text-cyan-300 mb-1">
+        GOLDEN ANGLE GIFT NOTE
+      </div>
+
+      <div id="noteView">
+        <h2 id="noteTitleDisplay" class="text-lg font-semibold text-white mb-2">
+          Para alguém especial
+        </h2>
+        <p id="noteBodyDisplay" class="text-sm leading-relaxed text-slate-200/90 mb-3 whitespace-pre-line select-text">
+          Cada pétala gira em 137.508° — o ângulo da natureza para crescer sem sobrepor. Que o seu dia floresça assim.
+        </p>
+        <div id="noteSigDisplay" class="mono text-xs text-pink-300 mb-5">
+          — com carinho ✨
+        </div>
+      </div>
+
+      <div id="noteEdit" class="hidden space-y-2.5 mb-4">
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Título</label>
+          <input id="noteTitleInput" class="field-input" type="text" maxlength="60" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Mensagem</label>
+          <textarea id="noteBodyInput" class="field-area" rows="3" maxlength="280"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Assinatura</label>
+          <input id="noteSigInput" class="field-input" type="text" maxlength="45" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="editNoteBtn" class="btn-pill mono" type="button">✏️ Editar</button>
+        <button id="copyUrlBtn" class="btn-pill active mono" type="button">🔗 Copiar Link</button>
+        <button id="closeNoteBtn" class="btn-pill mono" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-msg mono">Link copiado!</div>
+
+  <script>
+    /**
+     * Procedural Lotus & Golden-Angle Bouquet (HTML5 Canvas 60fps)
+     * Inspirado na geometria paramétrica de 34 pétalas com ângulo áureo (137.508°),
+     * malha/wireframe 3D ordenada por profundidade, anéis luminosos no piso/fundo,
+     * partículas bokeh desfocadas e estágios 01 seed.place(), 02 petals.open(), 03 light.bloom().
+     */
+    (function () {
+      const canvas = document.getElementById("lotusCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Constantes paramétricas do vídeo Procedural Lotus
+      const PETAL_COUNT = 34;
+      const GOLDEN_ANGLE_RAD = (137.508 * Math.PI) / 180;
+
+      // Duração total do ciclo procedural em segundos
+      const CYCLE_DURATION = 9.6;
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let animStart = performance.now();
+      let lastFrame = animStart;
+      let bouquetMode = false; // false = Procedural Lotus único, true = Buquê em Ângulo Dourado
+
+      // Câmera orbital 3D (arrastar no mobile/mouse)
+      let yaw = 0.25;
+      let yawVel = 0.22;
+      let pitch = 0.34;
+      let isDragging = false;
+      let ptrX = 0;
+      let ptrY = 0;
+
+      // Elementos atmosféricos
+      let bokehOrbs = [];
+      let burstSparks = [];
+
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (edge0, edge1, x) => {
+        const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+
+      /**
+       * Inicializa partículas bokeh fora de foco flutuando pelo espaço cósmico
+       */
+      function initBokeh() {
+        bokehOrbs = [];
+        const colors = [
+          "rgba(255, 118, 196, 0.34)",
+          "rgba(104, 226, 255, 0.30)",
+          "rgba(255, 214, 108, 0.34)",
+          "rgba(186, 138, 255, 0.28)",
+          "rgba(125, 255, 212, 0.24)"
+        ];
+        const count = Math.min(68, Math.max(32, Math.floor((width * height) / 11000)));
+        for (let i = 0; i < count; i++) {
+          bokehOrbs.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            radius: 5 + Math.random() * 19,
+            vx: (Math.random() - 0.5) * 0.014,
+            vy: -0.008 - Math.random() * 0.018,
+            phase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 1.1 + Math.random() * 2.0,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      /**
+       * Cria explosão luminosa ao tocar na tela
+       */
+      function addBurst(x, y, count = 24) {
+        const palette = ["#ff77c8", "#6ce5ff", "#ffd166", "#c792ff", "#8affdf"];
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 28 + Math.random() * 115;
+          burstSparks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 18,
+            r: 1.8 + Math.random() * 3.2,
+            color: palette[i % palette.length],
+            life: 0.7 + Math.random() * 0.75,
+            maxLife: 1.45
+          });
+        }
+      }
+
+      /**
+       * Rotaciona um ponto 3D (x, y, z onde y é altura para cima) e projeta na tela
+       */
+      function projectPoint(x, y, z, centerX, centerY, scale) {
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cx = Math.cos(pitch);
+        const sx = Math.sin(pitch);
+
+        // Rotação ao redor do eixo vertical Y
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+
+        // Inclinação da câmera ao redor do eixo X
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+
+        const fov = 720;
+        const p = fov / (fov + z2 + 260);
+
+        return {
+          sx: centerX + x1 * scale * p,
+          sy: centerY - y2 * scale * p,
+          depth: z2,
+          p
+        };
+      }
+
+      /**
+       * Avalia a superfície 3D de uma pétala k (0..N-1) com parâmetro de abertura `openT` (0..1)
+       * Grade (u in [0..1], v in [-1..1]) inspirada na formulação paramétrica do vídeo.
+       */
+      function evalPetalPoint(k, totalPetals, openT, u, v, hueShift = 0) {
+        const f = k / Math.max(1, totalPetals - 1); // 0 = externa, 1 = interna
+        const localOpen = smoothstep(f * 0.42, Math.min(1, 0.58 + f * 0.42), openT);
+
+        // Comprimento e largura da pétala
+        const length = (1.15 - 0.36 * f) * (0.28 + 0.72 * localOpen);
+        const widthProfile = Math.sin(Math.PI * Math.pow(u, 0.72)) * (0.58 - 0.16 * f) * (0.35 + 0.65 * localOpen);
+
+        // Ângulo de elevação: fecha em cálice quando localOpen = 0, abre em taça/lótus quando = 1
+        const closedElevation = 1.38 - f * 0.25;
+        const openElevation = 0.22 + f * 0.68;
+        const baseElev = lerp(closedElevation, openElevation, localOpen);
+
+        // Curvatura ao longo de u e concavidade transversal em v
+        const elev = baseElev + 0.34 * u - 0.12 * u * u;
+        const cup = 0.24 * v * v * Math.sin(Math.PI * u);
+
+        const radialDist = 0.14 + u * length * Math.cos(elev) - cup * 0.25;
+        const yHeight = 0.08 + u * length * Math.sin(elev) + cup;
+
+        // Ângulo azimutal pelo golden angle (137.508°) + leve torção orgânica
+        const azim = k * GOLDEN_ANGLE_RAD + v * widthProfile + (1 - localOpen) * 0.28 * f + hueShift;
+
+        return {
+          x: Math.cos(azim) * radialDist,
+          y: yHeight,
+          z: Math.sin(azim) * radialDist
+        };
+      }
+
+      /**
+       * Desenha uma pétala 3D completa: preenchimento gradiente translúcido + grade wireframe sutil
+       */
+      function drawWireframePetal(k, totalPetals, openT, lightGlow, centerX, centerY, scale, hueBase = 332) {
+        const uSteps = 7;
+        const vSteps = 5;
+        const grid = [];
+
+        let avgDepth = 0;
+        let countPts = 0;
+
+        for (let iu = 0; iu <= uSteps; iu++) {
+          const u = iu / uSteps;
+          const row = [];
+          for (let iv = 0; iv <= vSteps; iv++) {
+            const v = (iv / vSteps) * 2 - 1;
+            const pt3 = evalPetalPoint(k, totalPetals, openT, u, v, 0);
+            const pr = projectPoint(pt3.x, pt3.y, pt3.z, centerX, centerY, scale);
+            row.push(pr);
+            avgDepth += pr.depth;
+            countPts++;
+          }
+          grid.push(row);
+        }
+
+        const depth = avgDepth / Math.max(1, countPts);
+        const f = k / Math.max(1, totalPetals - 1);
+        const hue = (hueBase + f * 24 + lightGlow * 12) % 360;
+
+        // Preenche quads da pétala com cor rosa/magenta/ciano luminosa
+        for (let iu = 0; iu < uSteps; iu++) {
+          for (let iv = 0; iv < vSteps; iv++) {
+            const p00 = grid[iu][iv];
+            const p10 = grid[iu + 1][iv];
+            const p11 = grid[iu + 1][iv + 1];
+            const p01 = grid[iu][iv + 1];
+
+            const tipFactor = (iu / uSteps) * 0.65 + f * 0.35;
+            const alpha = clamp(0.22 + tipFactor * 0.34 + lightGlow * 0.18, 0.18, 0.78);
+            const lightness = clamp(54 + tipFactor * 22 + lightGlow * 14, 48, 86);
+
+            ctx.fillStyle = `hsla(${hue}, 92%, ${lightness}%, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(p00.sx, p00.sy);
+            ctx.lineTo(p10.sx, p10.sy);
+            ctx.lineTo(p11.sx, p11.sy);
+            ctx.lineTo(p01.sx, p01.sy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Malha wireframe característica do vídeo
+            ctx.strokeStyle = `hsla(${(hue + 28) % 360}, 95%, 82%, ${(0.18 + lightGlow * 0.22).toFixed(3)})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+
+        // Borda iluminada externa da pétala
+        ctx.strokeStyle = `hsla(${(hue + 14) % 360}, 100%, 86%, ${(0.45 + lightGlow * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let iu = 0; iu <= uSteps; iu++) {
+          const pLeft = grid[iu][0];
+          if (iu === 0) ctx.moveTo(pLeft.sx, pLeft.sy);
+          else ctx.lineTo(pLeft.sx, pLeft.sy);
+        }
+        for (let iv = 1; iv <= vSteps; iv++) {
+          const pTop = grid[uSteps][iv];
+          ctx.lineTo(pTop.sx, pTop.sy);
+        }
+        for (let iu = uSteps - 1; iu >= 0; iu--) {
+          const pRight = grid[iu][vSteps];
+          ctx.lineTo(pRight.sx, pRight.sy);
+        }
+        ctx.stroke();
+
+        return depth;
+      }
+
+      /**
+       * Desenha anéis concêntricos luminosos no piso/espaço e caule verde-ciano
+       */
+      function drawRingsAndStem(centerX, centerY, scale, openT, lightGlow, elapsed, hueBase = 332) {
+        // Caule verde-ciano descendo até o plano dos anéis
+        const stemTop = projectPoint(0, 0.1, 0, centerX, centerY, scale);
+        const stemMid = projectPoint(0.03 * Math.sin(elapsed * 1.4), -0.45, 0.02, centerX, centerY, scale);
+        const stemBot = projectPoint(0, -0.95, 0, centerX, centerY, scale);
+
+        ctx.save();
+        const stemGrad = ctx.createLinearGradient(stemTop.sx, stemTop.sy, stemBot.sx, stemBot.sy);
+        stemGrad.addColorStop(0, "#5cf2d6");
+        stemGrad.addColorStop(0.55, "#28b89d");
+        stemGrad.addColorStop(1, "#124e58");
+
+        ctx.strokeStyle = stemGrad;
+        ctx.lineWidth = Math.max(2, 3.2 * scale * 0.0085);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(stemTop.sx, stemTop.sy);
+        ctx.quadraticCurveTo(stemMid.sx, stemMid.sy, stemBot.sx, stemBot.sy);
+        ctx.stroke();
+
+        // Anéis concêntricos brilhantes no plano base (y = -0.95) e halo superior
+        const ringRadii = [0.42, 0.78, 1.18, 1.62];
+        ringRadii.forEach((rr, idx) => {
+          const segs = 48;
+          ctx.beginPath();
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2 + elapsed * (idx % 2 === 0 ? 0.18 : -0.14);
+            const pt = projectPoint(Math.cos(a) * rr, -0.95, Math.sin(a) * rr, centerX, centerY, scale);
+            if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+            else ctx.lineTo(pt.sx, pt.sy);
+          }
+          ctx.closePath();
+
+          const ringAlpha = clamp((0.18 + openT * 0.24 + lightGlow * 0.22) * (1 - idx * 0.16), 0.06, 0.65);
+          ctx.strokeStyle = idx % 2 === 0
+            ? `rgba(108, 229, 255, ${ringAlpha.toFixed(3)})`
+            : `hsla(${hueBase}, 95%, 74%, ${ringAlpha.toFixed(3)})`;
+          ctx.lineWidth = idx === 0 ? 1.6 : 1.05;
+          ctx.stroke();
+        });
+
+        // Anel orbital vertical/inclinado de luz ao redor da flor na fase 03 light.bloom()
+        if (lightGlow > 0.02) {
+          const haloCenter = projectPoint(0, 0.42, 0, centerX, centerY, scale);
+          const haloR = scale * (0.92 + lightGlow * 0.18);
+          const haloGrad = ctx.createRadialGradient(
+            haloCenter.sx, haloCenter.sy, haloR * 0.1,
+            haloCenter.sx, haloCenter.sy, haloR
+          );
+          haloGrad.addColorStop(0, `rgba(255, 220, 125, ${(0.32 * lightGlow).toFixed(3)})`);
+          haloGrad.addColorStop(0.45, `hsla(${hueBase}, 95%, 68%, ${(0.22 * lightGlow).toFixed(3)})`);
+          haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(haloCenter.sx, haloCenter.sy, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * Desenha o miolo dourado radiante no centro da flor
+       */
+      function drawGoldenCore(centerX, centerY, scale, seedProg, openT, lightGlow) {
+        const corePt = projectPoint(0, 0.22 + openT * 0.08, 0, centerX, centerY, scale);
+        const r = Math.max(4, scale * 0.14 * (0.35 + 0.65 * openT) * (1 + lightGlow * 0.25));
+
+        ctx.save();
+        const glowR = r * (2.6 + lightGlow * 2.2);
+        const outerGrad = ctx.createRadialGradient(corePt.sx, corePt.sy, r * 0.1, corePt.sx, corePt.sy, glowR);
+        outerGrad.addColorStop(0, "rgba(255, 250, 210, 0.98)");
+        outerGrad.addColorStop(0.35, "rgba(255, 206, 72, 0.78)");
+        outerGrad.addColorStop(0.75, "rgba(255, 145, 55, 0.22)");
+        outerGrad.addColorStop(1, "rgba(255, 145, 55, 0)");
+
+        ctx.fillStyle = outerGrad;
+        ctx.beginPath();
+        ctx.arc(corePt.sx, corePt.sy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sementes/pontos dourados dispostos em espiral de 137.508° no centro
+        const seedCount = Math.floor(PETAL_COUNT * seedProg);
+        for (let i = 0; i < seedCount; i++) {
+          const frac = i / PETAL_COUNT;
+          const sr = Math.sqrt(frac) * r * 0.82;
+          const sa = i * GOLDEN_ANGLE_RAD;
+          const sx = corePt.sx + Math.cos(sa) * sr;
+          const sy = corePt.sy + Math.sin(sa) * sr * 0.72;
+
+          ctx.fillStyle = i % 2 === 0 ? "#fffbe0" : "#ffbe3b";
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(1.1, r * 0.095), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * Renderiza uma flor completa em (cx, cy) com escala `sc` e matiz base `hueBase`
+       */
+      function renderSingleLotus(cx, cy, sc, seedProg, openT, lightGlow, elapsed, hueBase) {
+        drawRingsAndStem(cx, cy, sc, openT, lightGlow, elapsed, hueBase);
+
+        // Coleta e ordena pétalas da mais distante para a mais próxima (painter's algorithm)
+        const items = [];
+        for (let k = 0; k < PETAL_COUNT; k++) {
+          const samplePt = evalPetalPoint(k, PETAL_COUNT, openT, 0.55, 0, 0);
+          const proj = projectPoint(samplePt.x, samplePt.y, samplePt.z, cx, cy, sc);
+          items.push({ k, depth: proj.depth });
+        }
+        items.sort((a, b) => b.depth - a.depth);
+
+        // Desenha metade de trás, depois o miolo dourado, depois metade da frente
+        const half = Math.floor(items.length * 0.52);
+        for (let i = 0; i < half; i++) {
+          drawWireframePetal(items[i].k, PETAL_COUNT, openT, lightGlow, cx, cy, sc, hueBase);
+        }
+
+        drawGoldenCore(cx, cy, sc, seedProg, openT, lightGlow);
+
+        for (let i = half; i < items.length; i++) {
+          drawWireframePetal(items[i].k, PETAL_COUNT, openT, lightGlow, cx, cy, sc, hueBase);
+        }
+      }
+
+      /**
+       * Desenha fundo cósmico escuro e partículas bokeh flutuantes
+       */
+      function drawCosmicBackgroundAndBokeh(dt, elapsed, lightGlow) {
+        const bgGrad = ctx.createRadialGradient(
+          width * 0.5, height * 0.42, 20,
+          width * 0.5, height * 0.5, Math.max(width, height) * 0.78
+        );
+        bgGrad.addColorStop(0, "#101936");
+        bgGrad.addColorStop(0.55, "#080d1e");
+        bgGrad.addColorStop(1, "#040610");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Bokeh orbs fora de foco
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        bokehOrbs.forEach((b) => {
+          b.nx += b.vx * dt;
+          b.ny += b.vy * dt;
+          if (b.ny < -0.08) {
+            b.ny = 1.08;
+            b.nx = Math.random();
+          }
+          if (b.nx < -0.08) b.nx = 1.08;
+          if (b.nx > 1.08) b.nx = -0.08;
+
+          const x = b.nx * width;
+          const y = b.ny * height;
+          const pulse = 0.55 + 0.45 * Math.sin(elapsed * b.twinkleSpeed + b.phase);
+          const rad = b.radius * (0.85 + 0.25 * pulse) * (1 + lightGlow * 0.15);
+
+          const g = ctx.createRadialGradient(x, y, rad * 0.1, x, y, rad);
+          g.addColorStop(0, b.color);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+
+          ctx.globalAlpha = pulse * 0.9;
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Partículas de toque do usuário
+        for (let i = burstSparks.length - 1; i >= 0; i--) {
+          const s = burstSparks[i];
+          s.life -= dt;
+          if (s.life <= 0) {
+            burstSparks.splice(i, 1);
+            continue;
+          }
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += 40 * dt;
+          const a = clamp(s.life / s.maxLife, 0, 1);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Elementos do HUD
+      const stageNameEl = document.getElementById("stageName");
+      const stageCounterEl = document.getElementById("stageCounter");
+      const metaPetalsEl = document.getElementById("metaPetals");
+      const metaAngleEl = document.getElementById("metaAngle");
+      const metaProgressEl = document.getElementById("metaProgress");
+      const progressBarEl = document.getElementById("progressBar");
+
+      /**
+       * Atualiza o HUD com os 3 estágios: 01 seed.place(), 02 petals.open(), 03 light.bloom()
+       */
+      function updateHud(cycleNorm, seedProg, openT, lightGlow) {
+        const pct = Math.round(cycleNorm * 100);
+        progressBarEl.style.width = `${pct}%`;
+        metaProgressEl.textContent = `${pct}%`;
+
+        if (cycleNorm < 0.26) {
+          stageNameEl.textContent = "01 seed.place()";
+          stageCounterEl.textContent = "01 / 03";
+        } else if (cycleNorm < 0.72) {
+          stageNameEl.textContent = "02 petals.open()";
+          stageCounterEl.textContent = "02 / 03";
+        } else {
+          stageNameEl.textContent = "03 light.bloom()";
+          stageCounterEl.textContent = "03 / 03";
+        }
+
+        const totalPetalsShown = bouquetMode ? PETAL_COUNT * 3 : PETAL_COUNT;
+        metaPetalsEl.textContent = `${totalPetalsShown} petals`;
+        metaAngleEl.textContent = "137.508° apart";
+      }
+
+      /**
+       * Loop principal 60fps
+       */
+      function loop(now) {
+        const dt = Math.min((now - lastFrame) / 1000, 0.05);
+        lastFrame = now;
+        const elapsed = (now - animStart) / 1000;
+
+        // Progresso cíclico contínuo para apreciar todas as etapas no celular
+        const cycleNorm = (elapsed % CYCLE_DURATION) / CYCLE_DURATION;
+        const seedProg = smoothstep(0.02, 0.25, cycleNorm);
+        const openT = smoothstep(0.22, 0.72, cycleNorm);
+        const lightGlow = smoothstep(0.68, 0.96, cycleNorm) * (1 - smoothstep(0.96, 1.0, cycleNorm) * 0.35);
+
+        if (!isDragging) {
+          yaw += yawVel * dt;
+          yawVel = lerp(yawVel, 0.22, 1.5 * dt);
+        }
+
+        drawCosmicBackgroundAndBokeh(dt, elapsed, lightGlow);
+
+        const baseScale = Math.min(width, height) * 0.44;
+        const centerY = height * 0.54;
+
+        if (!bouquetMode) {
+          renderSingleLotus(width * 0.5, centerY, baseScale, seedProg, openT, lightGlow, elapsed, 332);
+        } else {
+          // Variação Buquê em Ângulo Dourado (3 flores harmonizadas com diferentes matizes)
+          const bScale = baseScale * 0.64;
+          renderSingleLotus(width * 0.5, centerY - bScale * 0.22, bScale * 1.05, seedProg, openT, lightGlow, elapsed, 332);
+          renderSingleLotus(width * 0.28, centerY + bScale * 0.14, bScale * 0.86, seedProg, smoothstep(0.26, 0.76, cycleNorm), lightGlow, elapsed + 0.7, 195);
+          renderSingleLotus(width * 0.72, centerY + bScale * 0.14, bScale * 0.86, seedProg, smoothstep(0.28, 0.78, cycleNorm), lightGlow, elapsed + 1.4, 42);
+        }
+
+        updateHud(cycleNorm, seedProg, openT, lightGlow);
+        requestAnimationFrame(loop);
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initBokeh();
+      }
+
+      // Controles touch & mouse (arrastar para orbitar 3D + tocar para soltar luz)
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        ptrX = e.clientX;
+        ptrY = e.clientY;
+        addBurst(e.clientX, e.clientY, 20);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - ptrX;
+        const dy = e.clientY - ptrY;
+        ptrX = e.clientX;
+        ptrY = e.clientY;
+
+        yaw += dx * 0.009;
+        yawVel = dx * 0.4;
+        pitch = clamp(pitch + dy * 0.005, -0.35, 1.05);
+      });
+
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+      });
+
+      // Botão Replay
+      document.getElementById("replayBtn").addEventListener("click", () => {
+        animStart = performance.now();
+        yaw = 0.25;
+        addBurst(width * 0.5, height * 0.5, 28);
+      });
+
+      // Botão Alternar Lotus / Bouquet Mode
+      const modeBtn = document.getElementById("modeBtn");
+      const modeBadge = document.getElementById("modeBadge");
+      const modeBtnLabel = document.getElementById("modeBtnLabel");
+
+      modeBtn.addEventListener("click", () => {
+        bouquetMode = !bouquetMode;
+        modeBtn.classList.toggle("active", bouquetMode);
+        if (bouquetMode) {
+          modeBadge.textContent = "BOUQUET · 3x34 PETALS";
+          modeBtnLabel.textContent = "Lotus Mode";
+        } else {
+          modeBadge.textContent = "LOTUS · 34 PETALS";
+          modeBtnLabel.textContent = "Bouquet Mode";
+        }
+        addBurst(width * 0.5, height * 0.48, 24);
+      });
+
+      // --- Recado Personalizável & Link ---
+      const noteModal = document.getElementById("noteModal");
+      const noteBtn = document.getElementById("noteBtn");
+      const closeNoteBtn = document.getElementById("closeNoteBtn");
+      const editNoteBtn = document.getElementById("editNoteBtn");
+      const copyUrlBtn = document.getElementById("copyUrlBtn");
+      const toastEl = document.getElementById("toast");
+
+      const noteView = document.getElementById("noteView");
+      const noteEdit = document.getElementById("noteEdit");
+      const noteTitleDisplay = document.getElementById("noteTitleDisplay");
+      const noteBodyDisplay = document.getElementById("noteBodyDisplay");
+      const noteSigDisplay = document.getElementById("noteSigDisplay");
+      const noteTitleInput = document.getElementById("noteTitleInput");
+      const noteBodyInput = document.getElementById("noteBodyInput");
+      const noteSigInput = document.getElementById("noteSigInput");
+
+      let editing = false;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+      }
+
+      function loadNoteFromQuery() {
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          if (sp.get("t")) noteTitleDisplay.textContent = sp.get("t");
+          if (sp.get("m")) noteBodyDisplay.textContent = sp.get("m");
+          if (sp.get("s")) noteSigDisplay.textContent = sp.get("s");
+        } catch (_) {}
+        noteTitleInput.value = noteTitleDisplay.textContent;
+        noteBodyInput.value = noteBodyDisplay.textContent;
+        noteSigInput.value = noteSigDisplay.textContent;
+      }
+
+      function saveNoteToQuery() {
+        noteTitleDisplay.textContent = noteTitleInput.value.trim() || "Para alguém especial";
+        noteBodyDisplay.textContent = noteBodyInput.value.trim() || "Que o seu dia floresça em 137.508°.";
+        noteSigDisplay.textContent = noteSigInput.value.trim() || "— com carinho ✨";
+
+        const sp = new URLSearchParams();
+        sp.set("t", noteTitleDisplay.textContent);
+        sp.set("m", noteBodyDisplay.textContent);
+        sp.set("s", noteSigDisplay.textContent);
+        history.replaceState(null, "", "?" + sp.toString());
+      }
+
+      noteBtn.addEventListener("click", () => noteModal.classList.add("open"));
+
+      closeNoteBtn.addEventListener("click", () => {
+        if (editing) {
+          saveNoteToQuery();
+          editing = false;
+          noteEdit.classList.add("hidden");
+          noteView.classList.remove("hidden");
+          editNoteBtn.textContent = "✏️ Editar";
+        }
+        noteModal.classList.remove("open");
+      });
+
+      noteModal.addEventListener("click", (e) => {
+        if (e.target === noteModal) closeNoteBtn.click();
+      });
+
+      editNoteBtn.addEventListener("click", () => {
+        if (!editing) {
+          editing = true;
+          noteTitleInput.value = noteTitleDisplay.textContent;
+          noteBodyInput.value = noteBodyDisplay.textContent;
+          noteSigInput.value = noteSigDisplay.textContent;
+          noteView.classList.add("hidden");
+          noteEdit.classList.remove("hidden");
+          editNoteBtn.textContent = "✅ Salvar";
+        } else {
+          saveNoteToQuery();
+          editing = false;
+          noteEdit.classList.add("hidden");
+          noteView.classList.remove("hidden");
+          editNoteBtn.textContent = "✏️ Editar";
+          showToast("Recado salvo!");
+        }
+      });
+
+      copyUrlBtn.addEventListener("click", () => {
+        if (editing) {
+          saveNoteToQuery();
+          editing = false;
+          noteEdit.classList.add("hidden");
+          noteView.classList.remove("hidden");
+          editNoteBtn.textContent = "✏️ Editar";
+        } else {
+          saveNoteToQuery();
+        }
+
+        const ta = document.createElement("textarea");
+        ta.value = window.location.href;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Link copiado para enviar no celular!");
+        } catch (_) {
+          showToast("Copie o link da barra do navegador");
+        }
+        document.body.removeChild(ta);
+      });
+
+      window.addEventListener("resize", resize);
+      loadNoteFromQuery();
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
